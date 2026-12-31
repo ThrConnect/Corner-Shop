@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Corner Shop Order</title>
+<meta name="claude:search" content="A customer ordering page for a small grocery shop, with sample prices in Guyana dollars. Search for items, choose quantities and send the order by WhatsApp. Green and yellow phone-friendly layout.">
+<style>
+:root{color-scheme:light;--bg:#f3f7f4;--card:#fff;--ink:#14261d;--mute:#56685e;--line:#cddbd2;--green:#0b6b45;--on:#fff;--gold:#ffc83d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1b15;--card:#182a20;--ink:#eaf3ee;--mute:#a3b8ac;--line:#31483b;--green:#5fd39c;--on:#08130d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1b15;--card:#182a20;--ink:#eaf3ee;--mute:#a3b8ac;--line:#31483b;--green:#5fd39c;--on:#08130d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:12px 14px 30px}
+h1{margin:0;border-bottom:6px solid var(--gold);padding-bottom:6px}
+input,select,button,.send{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px;width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row button{width:44px}small{display:block;color:var(--mute)}
+summary{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;font-weight:700}details .row{padding-left:14px}
+.total{font-size:1.8rem;font-weight:800;margin:12px 0}
+form{display:grid;gap:8px}
+.send{display:block;background:var(--green);color:var(--on);text-align:center;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Corner Shop</h1>
+<p><b>Test version: only rice and fruit juice have shop prices. The rest are samples.</b></p>
+<input id="q" type="search" placeholder="Search for an item" aria-label="Search for an item">
+<div id="list"></div>
+<div class="total" id="total"></div>
+<form onsubmit="return false">
+<input id="name" placeholder="Your name" aria-label="Your name">
+<select id="how" aria-label="Pick up or delivery"><option>Pick up</option><option>Delivery</option></select>
+<a class="send" id="send" target="_blank" rel="noopener">Send order on WhatsApp</a>
+<small id="msg" role="status"></small>
+</form>
+</main>
+<script>
+const items=[['Eggs (each)',80],['Rice',260,'2 pt'],['Fruit juice 500 ml',500,'Cherry'],['Fruit juice 500 ml',500,'Lime'],['Fruit juice 500 ml',500,'Passion fruit'],['Fruit juice 500 ml',500,'Beet'],['Flour',250],['Sugar 1 lb',200],['Cooking oil 1 L',800],['Bread',400],['Butter',600],['Milk',600],['Milo',900],['Coffee',800],['Oatmeal',350],['Peas',300],['Onions',300],['Garlic',350],['All-purpose seasoning',300],['Chinese sauce',400],['Vinegar',300],['Ketchup',500],['Mustard',400],['Chowmein',250],['Tin sausages',450],['Tuna',450],['Soft drink',300],['Washing detergent',500],['Bleach',400],['Mosquito coil',150]];
+const qty={},open={};
+const $=id=>document.getElementById(id);
+const money=n=>'$'+n.toLocaleString('en-US');
+function list(){
+const s=$('q').value.trim().toLowerCase();
+const row=(i,label)=>`<div class="row"><div>${label}<small>${money(items[i][1])}</small></div><div class="row" style="border:0;padding:0"><button data-i="${i}" data-d="-1" aria-label="Remove one ${label}">−</button><b>${qty[i]||0}</b><button data-i="${i}" data-d="1" aria-label="Add one ${label}">+</button></div></div>`;
+const g={};items.forEach(([n,,o],i)=>{if((n+' '+(o||'')).toLowerCase().includes(s))(g[n]=g[n]||[]).push(i)});
+$('list').innerHTML=Object.entries(g).map(([n,ids])=>{if(!items[ids[0]][2])return row(ids[0],n);const c=ids.reduce((t,i)=>t+(qty[i]||0),0);return `<details data-g="${n}"${open[n]||s?' open':''}><summary>${n}${c?' ('+c+' chosen)':''}<small>Tap to choose</small></summary>${ids.map(i=>row(i,items[i][2])).join('')}</details>`}).join('')||'<p>No items found.</p>';
+}
+function order(){
+const chosen=items.map(([n,p,o],i)=>[o?n+', '+o:n,p,qty[i]||0]).filter(x=>x[2]);
+const total=chosen.reduce((s,[,p,q])=>s+p*q,0);
+$('total').textContent='Total '+money(total);
+const name=$('name').value.trim();
+if(chosen.length&&name){
+$('send').href='https://wa.me/5927111313?text='+encodeURIComponent(`Order from ${name} (${$('how').value})\n`+chosen.map(([n,,q])=>`${q} × ${n}`).join('\n')+`\nTotal: ${money(total)}`);
+}else $('send').removeAttribute('href');
+}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;qty[i]=Math.max(0,(qty[i]||0)+ +b.dataset.d);$('msg').textContent='';list();order()};
+$('q').oninput=list;
+$('list').addEventListener('toggle',e=>{if(!$('q').value)open[e.target.dataset.g]=e.target.open},true);
+$('name').oninput=$('how').onchange=()=>{$('msg').textContent='';order()};
+$('send').onclick=()=>{if(!$('send').href)$('msg').textContent='Add an item and type your name first.'};
+list();order();
+</script>
+</body>
+</html>
